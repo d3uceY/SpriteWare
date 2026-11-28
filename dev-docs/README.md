@@ -47,5 +47,5 @@ go build -o bin\spriteware.exe .
 `task build` does the same; `task dev` is `wails3 dev`, which reloads the window
 as the Elm or CSS changes.
 
-The window opens on the Server page. Start the server, copy the URL into your
-agent's MCP config, or press Install to write that config for you.
+The window opens on the Server page. Start the server, then copy the address or the
+config entry into your agent's MCP settings.

@@ -88,7 +88,7 @@ process's stdin and a line back on its stdout.
 | The bitmap font | `internal/font` | `font.go` |
 | Settings | `internal/config` | `config.go` |
 | The text agents read | `internal/skill` | `SKILL.md` and folders |
-| Install buttons, paths | `backend` | `install.go`, `project.go` |
+| The SKILL.md text the window copies | `backend` | `skill.go` |
 | Servers, lifecycle | `backend` | `mcp.go` |
 
 ## Settings and files

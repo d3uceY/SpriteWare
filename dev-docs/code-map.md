@@ -7,8 +7,7 @@ build the config, build the link selector, build the service, open the window.
 main.go                     wires the app together
 backend/                    the Go side the UI talks to
   mcp.go                    start/stop the MCP server and the bridge
-  install.go                the eleven agent configs and the skill installer
-  project.go                the project folder and its picker
+  skill.go                  the SKILL.md text the copy button hands over
   setup.go                  finding Aseprite, remembering the answer
 internal/
   tools/                    the fifteen tools and their JSON schemas
@@ -51,8 +50,6 @@ cmd/                        small dev tools, not part of the app
 | change how a task is routed | `internal/skill/library.go`, `Route` and `Search` |
 | change what the guide returns or caps | `internal/skill/guide.go` and `internal/tools/guide.go` |
 | change the agent's instructions | `internal/skill/SKILL.md` |
-| fix an agent config path | `backend/install.go`, function `entryFor` |
-| change a skill install path | `internal/skill/skill.go`, function `DirFor` |
 | add a practice task | a folder under `eval/benchmarks/` with a `benchmark.yaml` |
 | add a criterion kind | `internal/eval/eval.go` (the closed list) and `internal/eval/check.go` (the answer) |
 | change the review form | `internal/eval/form.go`, function `ReviewForm` |

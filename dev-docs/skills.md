@@ -31,10 +31,11 @@ first, then change the reference chapter or the tool, not the wording.
 
 ## Two ways it reaches an agent
 
-**Installed.** `Install` copies all 80 files into the agent's skills folder
-(`.claude/skills/spriteware/`, `~/.copilot/skills/spriteware/`, and so on). The
-paths per agent are in `skill.go`, function `DirFor`. The install overwrites its
-own folder every time, because a stale copy is worse than none.
+**Copied.** The window puts `SKILL.md` (the entry document) on the clipboard, and
+you save it in the agent's skills folder (`.claude/skills/spriteware/`,
+`~/.copilot/skills/spriteware/`, and so on). The per-agent paths live in
+`skill.go`, function `DirFor`, as the reference for where each one goes; the
+window itself writes nothing into another app's folders.
 
 **Served.** The same tree is published as MCP resources:
 

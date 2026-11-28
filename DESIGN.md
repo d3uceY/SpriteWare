@@ -210,7 +210,7 @@ Nothing is rounded. Every corner is a stepped notch drawn into the sprite: two p
 Beige window frame, black outline, Window Hot highlight edge, 2px lip. A card has an optional Display title and one line beneath it. No nested cards.
 
 ### Wells
-White, black outline, recessed bevel. Used for the address (green-tinted while listening), paths, config snippets, the path field, port fields, segmented controls, menus, the tool list, and the state plate in the chrome. Error notes use a pink well with a red edge.
+White, black outline, recessed bevel. Used for the address (green-tinted while listening), paths, config snippets, the path field, port fields, segmented controls, the tool list, and the state plate in the chrome. Error notes use a pink well with a red edge.
 
 ### Navigation
 Four tabs: Server, Aseprite, Tools, Settings. Closed tabs are grey chips on the beige strip with muted labels and dimmed icons; the open tab is slate with a Link Blue label and a lit four-frame icon (the nav sprite plays while open or hovered). While Aseprite is not yet found, Server and Tools are disabled; Aseprite and Settings stay open, because a port that is taken is a reason setup cannot finish.
@@ -221,8 +221,8 @@ A labelled control: a Display label in Link Blue above a well. The host half of 
 ### Toggle
 A drawn switch inside a grey key, with the sentence describing the current state beside it. One asset, five frames — off, three sliding poses, on — so the knob cannot show a state the app is not in. The sheet's background position steps through the poses on toggle, and settles on frame 1 or frame 5. It carries `role="switch"` and `aria-checked`.
 
-### Assistant Picker
-A grey key that opens a white list. Hover is Hover Cream; the chosen row is Lamp Red. The list flips upward when there is no room below.
+### Connect Card
+One config entry in a white well with a Copy link under it, and the address in the well above. There is no assistant picker and no install key: the window hands over the text, and the user pastes it where their client asks. One card for every client, rather than eleven installers that could not all be tested.
 
 ### Dialog
 A double-edged cream window (black, white, grey, black), over a 45% black scrim. It names a path the app guessed and asks for confirmation. Focus is trapped inside; Escape declines.

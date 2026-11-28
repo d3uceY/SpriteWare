@@ -21,7 +21,7 @@ you have open, or a hidden Aseprite when none is.
 
 <div align="center">
 
-<img src="docs/app-window.png" width="720" alt="The SpriteWare window: a server card reporting Listening on 127.0.0.1:9933, and a Connect an assistant panel">
+<img src="docs/app-window.png" width="720" alt="The SpriteWare window: a server card reporting Listening, a Connect an assistant card holding the JSON config entry, and a Teach your assistant the tools card">
 
 </div>
 
@@ -51,9 +51,10 @@ macOS: right-click the app click **Open**. Linux binary: `chmod +x` it first. Fo
 ## Run it
 
 Aseprite 1.3+ is required. First launch asks for its executable.
-The Server screen starts the MCP server and writes the entry into your assistant's
-config (Claude Desktop and Claude Code, VS Code, Zed, Cursor, Windsurf, Cline,
-Gemini CLI, Codex, OpenCode, Kiro). I have not tested them all to check if the intalls work correctly but if there are any issues, please make an issue on GitHub.
+The Server screen starts the MCP server, shows its address, and gives you a config
+entry to copy into your assistant's MCP settings. SpriteWare does not write into
+other apps' config files: paste the entry, or just the URL, where your client asks
+for it.
 
 ### Getting Aseprite
 
