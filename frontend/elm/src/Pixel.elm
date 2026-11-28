@@ -1,4 +1,4 @@
-module Pixel exposing (Icon(..), caret, icon, led, mascot, switch, text)
+module Pixel exposing (Icon(..), icon, led, mascot, switch, text)
 
 {-| The pixel art in the app. Every sheet in `public/sprites` was drawn through
 SpriteWare's own MCP server, and the `.aseprite` sources sit in
@@ -42,11 +42,6 @@ mascot live =
         , Attr.attribute "aria-hidden" "true"
         ]
         []
-
-
-caret : Html msg
-caret =
-    sprite "caret"
 
 
 {-| The state lamp: `live` pulses, `todo` blinks amber, anything else is dark.

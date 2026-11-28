@@ -54,44 +54,27 @@ function send(port, value) {
 }
 
 async function refreshAll() {
-  const [status, setup, tools, clients, skillText, project, settings] = await Promise.all([
+  const [status, setup, tools, skillText, settings] = await Promise.all([
     MCPService.GetMCPStatus(),
     MCPService.GetSetupState(),
     MCPService.ListTools(),
-    MCPService.ListClients(),
     MCPService.SkillText(),
-    MCPService.ProjectFolder(),
     MCPService.GetSettings(),
   ]);
   send("statusFromJs", toStatus(status));
   send("setupFromJs", toSetup(setup));
   send("toolsFromJs", (tools ?? []).map(toTool));
-  send("clientsFromJs", (clients ?? []).map(toClient));
   send("skillTextFromJs", String(skillText ?? ""));
-  send("projectFromJs", toProject(project));
   send("settingsFromJs", toSettings(settings));
 }
 
 async function refreshServer() {
-  const [status, setup, clients] = await Promise.all([
+  const [status, setup] = await Promise.all([
     MCPService.GetMCPStatus(),
     MCPService.GetSetupState(),
-    MCPService.ListClients(),
   ]);
   send("statusFromJs", toStatus(status));
   send("setupFromJs", toSetup(setup));
-  send("clientsFromJs", (clients ?? []).map(toClient));
-}
-
-// The folder picker changes the skill paths on every card, so a refresh that
-// skips the client list would leave the old paths on screen.
-async function refreshAfterProjectChange() {
-  const [project, clients] = await Promise.all([
-    MCPService.ProjectFolder(),
-    MCPService.ListClients(),
-  ]);
-  send("projectFromJs", toProject(project));
-  send("clientsFromJs", (clients ?? []).map(toClient));
 }
 
 const actions = {
@@ -182,35 +165,6 @@ const actions = {
     const setup = await MCPService.ForgetAsepritePath();
     send("setupFromJs", toSetup(setup));
     await refreshServer();
-  },
-
-  // Install writes the entry into the assistant's config. The answer is always a
-  // message, so a refusal has somewhere to explain itself.
-  install: async (id) => {
-    const result = await MCPService.InstallClient(String(id ?? ""));
-    send("installFromJs", {
-      ok: Boolean(result?.ok),
-      message: String(result?.message ?? ""),
-    });
-  },
-
-  // "This project" has to be a folder the user picked: launched from a shortcut,
-  // the working directory is the install folder, and a skill written there is one
-  // no agent reads. With nothing chosen there is no project path at all.
-  "choose-project": async () => {
-    await MCPService.ChooseProjectFolder();
-    await refreshAfterProjectChange();
-  },
-
-  // A skill is a folder with a SKILL.md, so this copies into the skills
-  // directory instead of merging a config.
-  "install-skill": async (target) => {
-    const [agent, scope] = String(target ?? "").split("|");
-    const result = await MCPService.InstallSkill(agent ?? "", scope ?? "project");
-    send("skillFromJs", {
-      ok: Boolean(result?.ok),
-      message: String(result?.message ?? ""),
-    });
   },
 
   // The release page opens in the user's browser; the app itself never
@@ -320,13 +274,6 @@ function toUpdate(raw) {
   };
 }
 
-// ProjectFolder resolves to a [path, chosen] pair; the pair is meaningless to
-// Elm, so it becomes a record here.
-function toProject(raw) {
-  const [path, chosen] = Array.isArray(raw) ? raw : [];
-  return { path: String(path ?? ""), chosen: Boolean(chosen) };
-}
-
 function toSettings(raw) {
   const s = raw ?? {};
   return {
@@ -334,28 +281,6 @@ function toSettings(raw) {
     transport: String(s.transport ?? "streamable-http"),
     bridgePort: Number(s.bridgePort ?? 0),
     startMcpOnLaunch: Boolean(s.startMcpOnLaunch),
-  };
-}
-
-function toClient(raw) {
-  const c = raw ?? {};
-  const target = c.target ?? {};
-  const install = c.install ?? {};
-  const skill = c.skill ?? {};
-  return {
-    id: String(c.id ?? ""),
-    label: String(c.label ?? ""),
-    place: String(c.where ?? ""),
-    note: String(c.note ?? ""),
-    snippet: String(c.snippet ?? ""),
-    target: { path: String(target.path ?? ""), detected: Boolean(target.detected) },
-    install: { can: Boolean(install.can), why: String(install.why ?? "") },
-    skill: {
-      available: Boolean(skill.available),
-      project: String(skill.project ?? ""),
-      global: String(skill.global ?? ""),
-      note: String(skill.note ?? ""),
-    },
   };
 }
 
@@ -481,27 +406,6 @@ function restoreScroll(freshScreen) {
   }
 }
 
-// A menu with no room below it opens upward, the way the platform's own popup
-// did for the `<select>` this replaced: a list clipped by the window edge is
-// worse than one that grows the other way. Room is measured from the trigger
-// and the list's scroll height rather than its rendered rect, because flipping
-// on the rendered rect would oscillate - each flip makes the other direction
-// look correct on the next pass.
-function placeMenu() {
-  const trigger = document.querySelector(".menu__trigger");
-  const list = document.querySelector(".menu__list");
-  if (!trigger || !list) return;
-
-  // The list is capped by its own max-height, so what it needs is the smaller
-  // of its content and that cap. Measuring only scrollHeight flips a list that
-  // already fits into an upward one that hangs off the top of the window.
-  const cap = parseFloat(getComputedStyle(list).maxHeight);
-  const need = Math.min(list.scrollHeight, Number.isFinite(cap) ? cap : Infinity) + 4;
-
-  const room = window.innerHeight - trigger.getBoundingClientRect().bottom - 8;
-  list.classList.toggle("menu__list--up", need > room);
-}
-
 // ---------------------------------------------------------------------------
 // The confirm dialog
 //
@@ -608,14 +512,12 @@ function boot() {
   // up there, and nowhere else is guaranteed to survive one.
   const observer = new MutationObserver(() =>
     requestAnimationFrame(() => {
-      placeMenu();
       syncDialog();
       restoreScroll(syncView());
     }),
   );
   observer.observe(document.body, { childList: true, subtree: true });
 
-  placeMenu();
   syncDialog();
   restoreScroll(syncView());
 }

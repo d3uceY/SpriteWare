@@ -1,9 +1,5 @@
 module Types exposing
-    ( Client
-    , ClientInstall
-    , ClientSkill
-    , ClientTarget
-    , Model
+    ( Model
     , Msg(..)
     , Settings
     , SettingsDraft
@@ -16,7 +12,6 @@ module Types exposing
     , emptyDraft
     , emptySetup
     , emptySettings
-    , emptySkill
     , emptyStatus
     , emptyUpdate
     , parsedDraft
@@ -192,55 +187,6 @@ type alias Tool =
     }
 
 
-{-| One assistant SpriteWare can be installed into. The snippet and the path
-both come from Go, so the card and the installer can never disagree.
--}
-type alias Client =
-    { id : String
-    , label : String
-    , place : String
-    , note : String
-    , snippet : String
-    , target : ClientTarget
-    , install : ClientInstall
-    , skill : ClientSkill
-    }
-
-
-{-| Where this assistant looks for Agent Skills. Claude Desktop takes the server
-entry but has no skills folder at all, which is why Available exists.
--}
-type alias ClientSkill =
-    { available : Bool
-    , project : String
-    , global : String
-    , note : String
-    , globalNote : String
-    }
-
-
-emptySkill : ClientSkill
-emptySkill =
-    { available = False
-    , project = ""
-    , global = ""
-    , note = ""
-    , globalNote = ""
-    }
-
-
-type alias ClientTarget =
-    { path : String
-    , detected : Bool
-    }
-
-
-type alias ClientInstall =
-    { can : Bool
-    , why : String
-    }
-
-
 type Tab
     = ServerTab
     | AsepriteTab
@@ -252,21 +198,11 @@ type alias Model =
     { status : Status
     , setup : Setup
     , tools : List Tool
-    , clients : List Client
     , tab : Tab
     , pathDraft : String
     , rejected : Bool
-    , client : String
-    , clientMenu : Bool
     , copied : String
-    , installNote : String
-    , installOK : Bool
-    , skillScope : String
-    , skillNote : String
-    , skillOK : Bool
     , skillText : String
-    , project : String
-    , projectChosen : Bool
     , settings : Settings
     , draft : SettingsDraft
     , settingsNote : String
@@ -282,8 +218,6 @@ type Msg
     = GotStatus Status
     | GotSetup Setup
     | GotTools (List Tool)
-    | GotClients (List Client)
-    | GotInstall Bool String
     | GotError String
     | SelectTab Tab
     | StartStop
@@ -295,18 +229,9 @@ type Msg
     | TypedPath String
     | SubmitPath
     | ForgetPath
-    | SelectClient String
-    | ToggleClientMenu
-    | CloseClientMenu
     | CopySnippet String String
-    | InstallClient String
-    | SetSkillScope String
-    | InstallSkill
     | CopySkill
-    | GotSkill Bool String
     | GotSkillText String
-    | ChooseProjectFolder
-    | GotProject String Bool
     | GotSettings Settings
     | TypedMcpPort String
     | TypedBridgePort String

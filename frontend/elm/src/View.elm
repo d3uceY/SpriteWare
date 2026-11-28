@@ -5,7 +5,7 @@ import Html.Attributes as Attr
 import Html.Events as Events
 import Json.Decode as Decode
 import Pixel exposing (Icon(..), icon)
-import Types exposing (Client, Model, Msg(..), Status, Tab(..), Tool, draftOf, parsedDraft)
+import Types exposing (Model, Msg(..), Status, Tab(..), Tool, draftOf, parsedDraft)
 
 
 {-| One window, four screens. The chrome is a strip along the top and the
@@ -641,375 +641,78 @@ problemText model =
                 model.setup.problem
 
 
-{-| The snippet card: pick an assistant, read where the config goes, then copy
-or install. Every string on it comes from Go, so the text you copy and the
-object Install writes are the same description.
+{-| The config entry, ready to copy. There is no installer and no list of
+assistants: every client takes the same lines with the same address, and the
+screen they go on is the client's own. The card gives the shape most of them
+use and points at the address for the ones that only ask for a URL.
 -}
 connectCard : Model -> Html Msg
 connectCard model =
     let
-        client =
-            currentClient model
+        snippet =
+            connectSnippet model.status
     in
     Html.section [ Attr.class "card" ]
         [ Html.div [ Attr.class "card__head" ]
             [ Html.h2 [ Attr.class "card__title" ] [ Html.text "Connect an assistant" ]
+            , Html.p [ Attr.class "card__lead" ]
+                [ Html.text "Paste this into your assistant's MCP settings." ]
             ]
-        , clientPicker model
-        , Html.p [ Attr.class "card__lead" ] [ Html.text client.place ]
-        , Html.pre [ Attr.class "snippet__code" ] [ Html.code [] [ Html.text client.snippet ] ]
+        , Html.pre [ Attr.class "snippet__code" ] [ Html.code [] [ Html.text snippet ] ]
         , Html.div [ Attr.class "row row--between" ]
-            [ Html.span [ Attr.class "target" ]
-                [ Html.span
-                    [ Attr.class
-                        ("target__dot target__dot--"
-                            ++ (if client.target.detected then
-                                    "found"
-
-                                else
-                                    "missing"
-                               )
-                        )
-                    ]
-                    []
-                , Html.text client.target.path
-                ]
-            , Html.div [ Attr.class "row" ]
-                [ copyButton model client.id client.snippet
-                , Html.button
-                    [ Attr.class "btn btn--ghost"
-                    , Attr.disabled (not client.install.can)
-                    , Events.onClick (InstallClient client.id)
-                    ]
-                    [ Html.text "Install" ]
-                ]
+            [ Html.p [ Attr.class "hint" ]
+                [ Html.text "A client that asks only for a URL takes the address from the card above." ]
+            , copyButton model "snippet" snippet
             ]
-        , supportLine model client
         ]
 
 
-{-| One line under the buttons, never two: the result if there is one, then why
-an install is impossible, then the agent's own gotcha.
--}
-supportLine : Model -> Client -> Html Msg
-supportLine model client =
-    if not (String.isEmpty model.installNote) then
-        Html.p
-            [ Attr.class
-                ("hint "
-                    ++ (if model.installOK then
-                            "hint--ok"
-
-                        else
-                            "hint--bad"
-                       )
-                )
-            , Attr.attribute "role" "status"
-            ]
-            [ Html.text model.installNote ]
-
-    else if not client.install.can && not (String.isEmpty client.install.why) then
-        Html.p [ Attr.class "hint" ] [ Html.text client.install.why ]
-
-    else if String.isEmpty client.note then
-        Html.text ""
-
-    else
-        Html.p [ Attr.class "hint" ] [ Html.text client.note ]
+{-| The entry itself, written from the address this screen is showing so the
+copy can never name a port the app is not listening on. -}
+connectSnippet : Status -> String
+connectSnippet status =
+    String.join "\n"
+        [ "{"
+        , "  \"mcpServers\": {"
+        , "    \"spriteware\": {"
+        , "      \"url\": \"" ++ serverUrl status ++ "\""
+        , "    }"
+        , "  }"
+        , "}"
+        ]
 
 
-{-| The skill card: the same assistant tabs, but a skills folder instead of a
-config file. A skill is a folder holding a SKILL.md, so this one copies a file —
-there is no config to merge and nothing of the user's to preserve.
+{-| The skill: a SKILL.md the assistant reads before it draws. Skills are a
+folder plus a file, and every client keeps that folder somewhere else, so this
+one ends at the clipboard rather than pretending to know where to put it.
 -}
 skillCard : Model -> Html Msg
 skillCard model =
-    let
-        client =
-            currentClient model
-
-        chosen =
-            if model.skillScope == "global" then
-                client.skill.global
-
-            else
-                client.skill.project
-    in
     Html.section [ Attr.class "card" ]
         [ Html.div [ Attr.class "card__head" ]
             [ Html.h2 [ Attr.class "card__title" ]
-                [ Html.text ("Teach " ++ client.label ++ " the tools") ]
+                [ Html.text "Teach your assistant the tools" ]
             , Html.p [ Attr.class "card__lead" ]
                 [ Html.text "A SKILL.md with the coordinate and frame rules." ]
             ]
-        , if not client.skill.available then
-            Html.div [ Attr.class "row row--between" ]
-                [ Html.p [ Attr.class "hint" ]
-                    [ Html.text "No skills folder. Copy SKILL.md and add it yourself." ]
-                , Html.button
-                    [ Attr.class "btn btn--link"
-                    , Events.onClick CopySkill
-                    , Attr.disabled (String.isEmpty model.skillText)
-                    ]
-                    [ Html.text
-                        (if model.copied == "skill" then
-                            "Copied"
-
-                         else
-                            "Copy SKILL.md"
-                        )
-                    ]
+        , Html.div [ Attr.class "row row--between" ]
+            [ Html.p [ Attr.class "hint" ]
+                [ Html.text "Save it as SKILL.md in the skills folder your assistant reads." ]
+            , Html.button
+                [ Attr.class "btn btn--link"
+                , Events.onClick CopySkill
+                , Attr.disabled (String.isEmpty model.skillText)
                 ]
-
-          else
-            Html.div [ Attr.class "skill" ]
-                [ projectRow model
-                , Html.div [ Attr.class "seg" ]
-                    [ scopeButton model "project" "This project"
-                    , scopeButton model "global" "Every project"
-                    ]
-                , Html.div [ Attr.class "url" ]
-                    [ Html.code [ Attr.class "url__text" ] [ Html.text chosen ]
-                    , Html.button
-                        [ Attr.class "btn btn--link"
-                        , Events.onClick CopySkill
-                        , Attr.disabled (String.isEmpty model.skillText)
-                        ]
-                        [ Html.text
-                            (if model.copied == "skill" then
-                                "Copied"
-
-                             else
-                                "Copy SKILL.md"
-                            )
-                        ]
-                    ]
-                , Html.div [ Attr.class "row row--end" ]
-                    [ Html.button
-                        [ Attr.class "btn btn--ghost"
-                        , Events.onClick InstallSkill
-                        ]
-                        [ Html.text "Install skill" ]
-                    ]
-                , skillLine model client
-                ]
-        ]
-
-
-{-| Which folder "This project" means. Left to itself it is the folder
-SpriteWare was started from, which from a shortcut is the install directory, so
-the chosen folder is shown and can be changed - and until there is one, the
-card says so instead of printing a folder nobody picked.
--}
-projectRow : Model -> Html Msg
-projectRow model =
-    Html.div [ Attr.class "project" ]
-        [ Html.div [ Attr.class "row row--between" ]
-            [ Html.span [ Attr.class "target" ]
                 [ Html.text
-                    (if model.projectChosen then
-                        model.project
+                    (if model.copied == "skill" then
+                        "Copied"
 
                      else
-                        "Project folder: not chosen"
+                        "Copy SKILL.md"
                     )
                 ]
-            , Html.div [ Attr.class "row" ]
-                [ Html.button
-                    [ Attr.class "btn btn--link"
-                    , Events.onClick ChooseProjectFolder
-                    ]
-                    [ Html.text
-                        (if model.projectChosen then
-                            "Change folder"
-
-                         else
-                            "Choose folder"
-                        )
-                    ]
-                ]
             ]
-        , if model.projectChosen then
-            Html.text ""
-
-          else
-            Html.p [ Attr.class "hint" ]
-                [ Html.text "The path below is relative to it. Pick the folder you are working in to install there." ]
         ]
-
-
-{-| One line, same rule as the card above. Kiro's extra step wins over the
-rest because it is the only one that blocks the skill from loading.
--}
-skillLine : Model -> Client -> Html Msg
-skillLine model client =
-    if not (String.isEmpty model.skillNote) then
-        Html.p
-            [ Attr.class
-                ("hint "
-                    ++ (if model.skillOK then
-                            "hint--ok"
-
-                        else
-                            "hint--bad"
-                       )
-                )
-            , Attr.attribute "role" "status"
-            ]
-            [ Html.text model.skillNote ]
-
-    else
-        Html.p [ Attr.class "hint" ] [ Html.text (skillNoteFor model client) ]
-
-
-{-| The caveat belongs to the scope: Claude Code loads personal skills from
-`~/.claude/skills`, but Cowork and cloud sessions skip them.
--}
-skillNoteFor : Model -> Client -> String
-skillNoteFor model client =
-    if model.skillScope == "global" then
-        client.skill.globalNote
-
-    else
-        client.skill.note
-
-
-scopeButton : Model -> String -> String -> Html Msg
-scopeButton model value label =
-    Html.button
-        [ Attr.class
-            (if model.skillScope == value then
-                "seg__btn seg__btn--on"
-
-             else
-                "seg__btn"
-            )
-        , Events.onClick (SetSkillScope value)
-        ]
-        [ Html.text label ]
-
-
-currentClient : Model -> Client
-currentClient model =
-    model.clients
-        |> List.filter (\c -> c.id == model.client)
-        |> List.head
-        |> Maybe.withDefault fallbackClient
-
-
-fallbackClient : Client
-fallbackClient =
-    { id = ""
-    , label = ""
-    , place = ""
-    , note = ""
-    , snippet = ""
-    , target = { path = "", detected = False }
-    , install = { can = False, why = "" }
-    , skill = { available = False, project = "", global = "", note = "", globalNote = "" }
-    }
-
-
-{-| Eleven agents do not fit as pills without turning into a wall, so the choice
-is one row that opens a list. A native `<select>` cannot be used: the platform
-draws its popup, arrow and all, so the one control the app could not make look
-like itself was the one with the most options. This is a listbox instead - a
-drawn trigger, a drawn panel, and a button per option, which also means the
-keyboard can tab through them.
--}
-clientPicker : Model -> Html Msg
-clientPicker model =
-    let
-        client =
-            currentClient model
-    in
-    -- No visible "Assistant" label: the trigger already names the agent, and a
-    -- label beside a dropdown that says what it is spells out the obvious. The
-    -- accessible name lives on the button instead.
-    Html.div [ Attr.class "picker" ]
-        [ Html.div [ Attr.class "menu" ]
-            (Html.button
-                [ Attr.id "assistant"
-                , Attr.class "menu__trigger"
-                , Attr.attribute "aria-haspopup" "listbox"
-                , Attr.attribute "aria-label" "Assistant"
-                , Attr.attribute "aria-expanded"
-                    (if model.clientMenu then
-                        "true"
-
-                     else
-                        "false"
-                    )
-                , Events.onClick ToggleClientMenu
-                , Events.on "keydown" escapeKey
-                ]
-                [ Html.span [ Attr.class "menu__value" ] [ Html.text client.label ]
-                , Html.span [ Attr.class "menu__caret" ] [ Pixel.caret ]
-                ]
-                :: menuItems model
-            )
-        ]
-
-
-{-| The panel and the click-catcher behind it. The scrim is a fixed, transparent
-sheet: clicking anywhere outside the list closes it without a port or a document
-listener.
--}
-menuItems : Model -> List (Html Msg)
-menuItems model =
-    if model.clientMenu then
-        [ Html.div [ Attr.class "menu__scrim", Events.onClick CloseClientMenu ] []
-        , Html.ul [ Attr.class "menu__list", Attr.attribute "role" "listbox" ]
-            (List.map (clientOption model) model.clients)
-        ]
-
-    else
-        []
-
-
-clientOption : Model -> Client -> Html Msg
-clientOption model client =
-    let
-        chosen =
-            model.client == client.id
-    in
-    Html.li
-        [ Attr.class "menu__item"
-        , Attr.attribute "role" "presentation"
-        ]
-        [ Html.button
-            [ Attr.class
-                (if chosen then
-                    "menu__option menu__option--on"
-
-                 else
-                    "menu__option"
-                )
-            , Attr.attribute "role" "option"
-            , Attr.attribute "aria-selected"
-                (if chosen then
-                    "true"
-
-                 else
-                    "false"
-                )
-            , Events.onClick (SelectClient client.id)
-            ]
-            [ Html.text client.label ]
-        ]
-
-
-escapeKey : Decode.Decoder Msg
-escapeKey =
-    Decode.field "key" Decode.string
-        |> Decode.andThen
-            (\key ->
-                if key == "Escape" then
-                    Decode.succeed CloseClientMenu
-
-                else
-                    Decode.fail "not Escape"
-            )
 
 
 serverUrl : Status -> String
@@ -1092,7 +795,7 @@ settingsPage model =
                     ]
                 ]
             , Html.p [ Attr.class "hint" ]
-                [ Html.text "Restarts the server. Reinstall assistants afterwards." ]
+                [ Html.text "Restarts the server. The address changes, so update your assistant." ]
             ]
         , Html.section [ Attr.class "card" ]
             [ Html.div [ Attr.class "card__head" ]

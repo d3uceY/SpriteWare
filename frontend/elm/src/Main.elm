@@ -14,7 +14,7 @@ structure, JavaScript owns motion.
 
 import Browser
 import Json.Decode as Decode exposing (Decoder)
-import Types exposing (Client, ClientInstall, ClientSkill, ClientTarget, Model, Msg(..), Settings, SettingsDraft, Setup, Status, Tab(..), Tool, Update, draftOf, emptyDraft, emptySetup, emptySettings, emptySkill, emptyStatus, emptyUpdate, parsedDraft)
+import Types exposing (Model, Msg(..), Settings, SettingsDraft, Setup, Status, Tab(..), Tool, Update, draftOf, emptyDraft, emptySetup, emptySettings, emptyStatus, emptyUpdate, parsedDraft)
 import View
 
 
@@ -30,19 +30,7 @@ port setupFromJs : (Decode.Value -> msg) -> Sub msg
 port toolsFromJs : (Decode.Value -> msg) -> Sub msg
 
 
-port clientsFromJs : (Decode.Value -> msg) -> Sub msg
-
-
-port installFromJs : (Decode.Value -> msg) -> Sub msg
-
-
-port skillFromJs : (Decode.Value -> msg) -> Sub msg
-
-
 port skillTextFromJs : (String -> msg) -> Sub msg
-
-
-port projectFromJs : (Decode.Value -> msg) -> Sub msg
 
 
 port settingsFromJs : (Decode.Value -> msg) -> Sub msg
@@ -81,21 +69,11 @@ init _ =
     ( { status = emptyStatus
       , setup = emptySetup
       , tools = []
-      , clients = []
       , tab = ServerTab
       , pathDraft = ""
       , rejected = False
-      , client = "claude-desktop"
-      , clientMenu = False
       , copied = ""
-      , installNote = ""
-      , installOK = False
-      , skillScope = "project"
-      , skillNote = ""
-      , skillOK = False
       , skillText = ""
-      , project = ""
-      , projectChosen = False
       , settings = emptySettings
       , draft = emptyDraft
       , settingsNote = ""
@@ -129,48 +107,11 @@ update msg model =
         GotTools tools ->
             ( { model | tools = tools }, Cmd.none )
 
-        GotClients clients ->
-            -- Keep the current tab if it still exists, else the first client.
-            let
-                known =
-                    List.any (\c -> c.id == model.client) clients
-
-                chosen =
-                    if known then
-                        model.client
-
-                    else
-                        clients |> List.head |> Maybe.map .id |> Maybe.withDefault ""
-            in
-            ( { model | clients = clients, client = chosen }, Cmd.none )
-
-        GotInstall ok message ->
-            ( { model | installOK = ok, installNote = message }, Cmd.none )
-
-        InstallClient id ->
-            ( { model | installNote = "Installing…", installOK = True, client = id }
-            , request { action = "install", target = id }
-            )
-
-        SetSkillScope scope ->
-            ( { model | skillScope = scope, skillNote = "" }, Cmd.none )
-
-        InstallSkill ->
-            ( { model | skillNote = "Installing…", skillOK = True }
-            , request { action = "install-skill", target = model.client ++ "|" ++ model.skillScope }
-            )
-
         CopySkill ->
             ( { model | copied = "skill" }, copyToClipboard model.skillText )
 
-        GotSkill ok message ->
-            ( { model | skillOK = ok, skillNote = message }, Cmd.none )
-
         GotSkillText text ->
             ( { model | skillText = text }, Cmd.none )
-
-        GotProject path chosen ->
-            ( { model | project = path, projectChosen = chosen }, Cmd.none )
 
         GotVersion version ->
             ( { model | version = version }, Cmd.none )
@@ -194,9 +135,6 @@ update msg model =
 
         OpenDownloads url ->
             ( model, request { action = "open-downloads", target = url } )
-
-        ChooseProjectFolder ->
-            ( model, request { action = "choose-project", target = "" } )
 
         GotError message ->
             ( { model | error = Just message }, Cmd.none )
@@ -258,17 +196,6 @@ update msg model =
             ( { model | rejected = False, pathDraft = "" }
             , request { action = "forget-path", target = "" }
             )
-
-        SelectClient id ->
-            ( { model | client = id, copied = "", installNote = "", clientMenu = False }
-            , Cmd.none
-            )
-
-        ToggleClientMenu ->
-            ( { model | clientMenu = not model.clientMenu }, Cmd.none )
-
-        CloseClientMenu ->
-            ( { model | clientMenu = False }, Cmd.none )
 
         CopySnippet id payload ->
             ( { model | copied = id }, copyToClipboard payload )
@@ -376,11 +303,7 @@ subscriptions _ =
         [ statusFromJs (decodeOr emptyStatus statusDecoder >> GotStatus)
         , setupFromJs (decodeOr emptySetup setupDecoder >> GotSetup)
         , toolsFromJs (decodeOr [] toolsDecoder >> GotTools)
-        , clientsFromJs (decodeOr [] clientsDecoder >> GotClients)
-        , installFromJs (decodeOr ( False, "" ) installDecoder >> \( ok, message ) -> GotInstall ok message)
-        , skillFromJs (decodeOr ( False, "" ) installDecoder >> \( ok, message ) -> GotSkill ok message)
         , skillTextFromJs GotSkillText
-        , projectFromJs (decodeOr ( "", False ) projectDecoder >> \( path, chosen ) -> GotProject path chosen)
         , settingsFromJs (decodeOr emptySettings settingsDecoder >> GotSettings)
         , savedSettingsFromJs (decodeOr ( False, "", emptySettings ) savedSettingsDecoder >> \( ok, message, settings ) -> GotSettingsSaved ok message settings)
         , versionFromJs GotVersion
@@ -402,8 +325,8 @@ digitsOnly text =
     String.filter Char.isDigit text |> String.left 5
 
 
-{-| The request port carries one string, the way `install-skill` carries two
-values. -}
+{-| The request port carries one string, so the four values are joined with a
+separator and split apart again in `main.js`. -}
 encodeSettings : Settings -> String
 encodeSettings settings =
     String.join "|"
@@ -450,59 +373,6 @@ toolsDecoder =
             (Decode.field "name" Decode.string)
             (Decode.field "blurb" Decode.string)
         )
-
-
-clientsDecoder : Decoder (List Client)
-clientsDecoder =
-    Decode.list
-        (Decode.map8 Client
-            (Decode.field "id" Decode.string)
-            (Decode.field "label" Decode.string)
-            (Decode.field "place" Decode.string)
-            (Decode.field "note" Decode.string)
-            (Decode.field "snippet" Decode.string)
-            (Decode.field "target" clientTargetDecoder)
-            (Decode.field "install" clientInstallDecoder)
-            (Decode.oneOf [ Decode.field "skill" clientSkillDecoder, Decode.succeed emptySkill ])
-        )
-
-
-clientSkillDecoder : Decoder ClientSkill
-clientSkillDecoder =
-    Decode.map5 ClientSkill
-        (Decode.oneOf [ Decode.field "available" Decode.bool, Decode.succeed False ])
-        (Decode.oneOf [ Decode.field "project" Decode.string, Decode.succeed "" ])
-        (Decode.oneOf [ Decode.field "global" Decode.string, Decode.succeed "" ])
-        (Decode.oneOf [ Decode.field "note" Decode.string, Decode.succeed "" ])
-        (Decode.oneOf [ Decode.field "globalNote" Decode.string, Decode.succeed "" ])
-
-
-clientTargetDecoder : Decoder ClientTarget
-clientTargetDecoder =
-    Decode.map2 ClientTarget
-        (Decode.oneOf [ Decode.field "path" Decode.string, Decode.succeed "" ])
-        (Decode.oneOf [ Decode.field "detected" Decode.bool, Decode.succeed False ])
-
-
-clientInstallDecoder : Decoder ClientInstall
-clientInstallDecoder =
-    Decode.map2 ClientInstall
-        (Decode.oneOf [ Decode.field "can" Decode.bool, Decode.succeed False ])
-        (Decode.oneOf [ Decode.field "why" Decode.string, Decode.succeed "" ])
-
-
-installDecoder : Decoder ( Bool, String )
-installDecoder =
-    Decode.map2 Tuple.pair
-        (Decode.oneOf [ Decode.field "ok" Decode.bool, Decode.succeed False ])
-        (Decode.oneOf [ Decode.field "message" Decode.string, Decode.succeed "" ])
-
-
-projectDecoder : Decoder ( String, Bool )
-projectDecoder =
-    Decode.map2 Tuple.pair
-        (Decode.oneOf [ Decode.field "path" Decode.string, Decode.succeed "" ])
-        (Decode.oneOf [ Decode.field "chosen" Decode.bool, Decode.succeed False ])
 
 
 settingsDecoder : Decoder Settings

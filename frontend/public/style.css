@@ -159,12 +159,6 @@ pre {
   animation: led-todo 1s steps(1, end) infinite;
 }
 
-.px--caret {
-  --w: 9;
-  --h: 5;
-  background-image: url("/sprites/caret.png");
-}
-
 .px--nav-server,
 .px--nav-aseprite,
 .px--nav-tools,
@@ -1052,143 +1046,6 @@ pre {
   overflow-wrap: anywhere;
 }
 
-/* Assistant picker ---------------------------------------------------------
-   Eleven agents as pills is a wall, so the choice is one row that opens a list.
-   A native <select> cannot be themed: the platform draws its popup and arrow. */
-
-.picker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.menu {
-  position: relative;
-  flex: 0 1 320px;
-  min-width: 0;
-}
-
-.menu__trigger {
-  /* Above the scrim, so clicking it while open closes the menu. */
-  position: relative;
-  z-index: 32;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  height: 42px;
-  padding: 0 8px 0 8px;
-  border: 6px solid transparent;
-  border-image: url("/sprites/btn-ghost.png") 3 fill / 6px stretch;
-  background: transparent;
-  color: var(--black);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  filter: drop-shadow(0 2px 0 var(--black));
-  image-rendering: pixelated;
-}
-
-.menu__trigger:hover {
-  filter: brightness(1.08) drop-shadow(0 2px 0 var(--black));
-}
-
-.menu__trigger[aria-expanded="true"] {
-  transform: translateY(2px);
-  filter: drop-shadow(0 0 0 var(--black));
-}
-
-.menu__trigger[aria-expanded="true"] .px--caret {
-  transform: rotate(180deg);
-}
-
-.menu__trigger:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 4px;
-}
-
-.menu__value {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu__caret {
-  display: flex;
-  flex: none;
-}
-
-/* Click anywhere else to close. Fixed, so it also covers the chrome. */
-.menu__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-}
-
-.menu__list {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 31;
-  max-height: 260px;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-  border: 6px solid transparent;
-  border-image: url("/sprites/plate.png") 3 fill / 6px stretch;
-  filter: drop-shadow(0 2px 0 var(--black));
-  image-rendering: pixelated;
-}
-
-/* No room below: grow upward instead. */
-.menu__list--up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-
-.menu__item {
-  display: block;
-}
-
-.menu__option {
-  display: block;
-  width: 100%;
-  padding: 5px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--black);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 500;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.menu__option:hover {
-  background: var(--yellow);
-}
-
-.menu__option--on,
-.menu__option--on:hover {
-  background: var(--red);
-  font-weight: 600;
-}
-
-.menu__option:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
-}
-
 /* Snippet ------------------------------------------------------------------ */
 
 .snippet__code {
@@ -1200,51 +1057,6 @@ pre {
   font-size: 12.5px;
   line-height: 1.65;
   tab-size: 2;
-}
-
-/* Skill -------------------------------------------------------------------- */
-
-.skill {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.skill .seg {
-  align-self: flex-start;
-}
-
-/* Where the file would go, with a square for whether it is already there. */
-.target {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.target > :last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.target__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--black);
-}
-
-.target__dot--found {
-  background: #64c864;
-}
-
-.target__dot--missing {
-  background: var(--grey);
 }
 
 /* Tools: a list in a well, the way Aseprite lists files. -------------------- */
@@ -1434,10 +1246,6 @@ pre {
   .tool {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
-  }
-
-  .picker .menu {
-    flex: 1;
   }
 
   .dialog__wrap {
