@@ -67,15 +67,6 @@ export class Config {
         }
         if (/** @type {any} */(false)) {
             /**
-             * ProjectPath is the folder "This project" means. Empty means the launch
-             * folder, which from a shortcut is the install directory or System32.
-             * @member
-             * @type {string | undefined}
-             */
-            this["projectPath"] = undefined;
-        }
-        if (/** @type {any} */(false)) {
-            /**
              * StartMCPOnLaunch opens the MCP endpoint as soon as the app starts.
              * @member
              * @type {boolean | undefined}

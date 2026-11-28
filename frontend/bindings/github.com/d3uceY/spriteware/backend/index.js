@@ -10,11 +10,6 @@ export {
 };
 
 export {
-    ClientInstall,
-    ClientSkill,
-    ClientSpec,
-    ClientTarget,
-    InstallResult,
     MCPStatus,
     SetupState,
     UpdateInfo

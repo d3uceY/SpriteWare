@@ -61,9 +61,6 @@ type Config struct {
 	Transport Transport `json:"transport,omitempty"`
 	// BridgePort is where the Aseprite extension dials in, live mode only.
 	BridgePort int `json:"bridgePort,omitempty"`
-	// ProjectPath is the folder "This project" means. Empty means the launch
-	// folder, which from a shortcut is the install directory or System32.
-	ProjectPath string `json:"projectPath,omitempty"`
 	// StartMCPOnLaunch opens the MCP endpoint as soon as the app starts.
 	StartMCPOnLaunch bool `json:"startMcpOnLaunch,omitempty"`
 	// AllowLua unlocks the run-any-code escape hatch. Off on purpose.

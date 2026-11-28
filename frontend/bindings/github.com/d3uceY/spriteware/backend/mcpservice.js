@@ -38,22 +38,6 @@ export function BrowseAsepritePath() {
 }
 
 /**
- * ChooseProjectFolder asks for the folder "This project" means, and remembers it.
- * @returns {$CancellablePromise<string>}
- */
-export function ChooseProjectFolder() {
-    return $Call.ByID(1809112754);
-}
-
-/**
- * ClearProjectFolder forgets the choice, so "This project" is unset again.
- * @returns {$CancellablePromise<string>}
- */
-export function ClearProjectFolder() {
-    return $Call.ByID(2901053294);
-}
-
-/**
  * ConfirmAsepritePath is the user saying "yes, that is the one".
  * 
  * The path is checked, not trusted: a folder or typo would fail elsewhere
@@ -122,63 +106,13 @@ export function GetSetupState() {
 }
 
 /**
- * InstallClient writes the server into one agent's config and reports what it
- * did. Anything it cannot do becomes a message with the reason, so the user can
- * fall back to the copy button.
- * @param {string} id
- * @returns {$CancellablePromise<$models.InstallResult>}
- */
-export function InstallClient(id) {
-    return $Call.ByID(2934112492, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
-    }));
-}
-
-/**
- * InstallSkill drops the skill folder into one agent's skills directory. A
- * skill is just a folder with a SKILL.md, so installing is a copy: nothing of
- * the user's to preserve, which is why it overwrites its own folder.
- * @param {string} agent
- * @param {string} scope
- * @returns {$CancellablePromise<$models.InstallResult>}
- */
-export function InstallSkill(agent, scope) {
-    return $Call.ByID(1705394344, agent, scope).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
-    }));
-}
-
-/**
- * ListClients returns the agents this build knows how to set up.
- * @returns {$CancellablePromise<$models.ClientSpec[]>}
- */
-export function ListClients() {
-    return $Call.ByID(1815253812).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
-    }));
-}
-
-/**
  * ListTools reports the published surface from the table the server registers.
  * @returns {$CancellablePromise<tools$0.ToolInfo[]>}
  */
 export function ListTools() {
     return $Call.ByID(1056767275).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType4($result);
     }));
-}
-
-/**
- * ProjectFolder is the folder "This project" means, and whether the user chose
- * one.
- * 
- * An unchosen project is "", never the working directory: from a shortcut that
- * is the install folder or System32, and printing it would claim a folder
- * nobody picked.
- * @returns {$CancellablePromise<[string, boolean]>}
- */
-export function ProjectFolder() {
-    return $Call.ByID(3463954053);
 }
 
 /**
@@ -193,8 +127,9 @@ export function SaveSettings(next) {
 }
 
 /**
- * SkillText is the SKILL.md as it ships, so the copy button has something to
- * give when an agent's directory is somewhere this app cannot write.
+ * SkillText is the SKILL.md as it ships, so Copy SKILL.md has a file to put on
+ * the clipboard. The window does not write it anywhere: the user saves it in
+ * whichever folder their client reads.
  * @returns {$CancellablePromise<string>}
  */
 export function SkillText() {
@@ -255,8 +190,5 @@ export function SwitchMode(mode) {
 const $$createType0 = $models.SetupState.createFrom;
 const $$createType1 = $models.MCPStatus.createFrom;
 const $$createType2 = config$0.Config.createFrom;
-const $$createType3 = $models.InstallResult.createFrom;
-const $$createType4 = $models.ClientSpec.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = tools$0.ToolInfo.createFrom;
-const $$createType7 = $Create.Array($$createType6);
+const $$createType3 = tools$0.ToolInfo.createFrom;
+const $$createType4 = $Create.Array($$createType3);
